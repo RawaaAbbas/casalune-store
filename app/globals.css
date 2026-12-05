@@ -2,25 +2,64 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --foreground: #111111;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-weight: 300;
+}
+
+@theme {
+  --color-moon: #ecd96a;
+  --color-night: #16233b;
+  --color-chalk: #f4f5f1;
+  --color-mist: #dfe7ec;
+
+  --animate-panel-in: panel-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-moon-rise: moon-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-halo: halo 1.4s ease-out 0.5s both;
+  --animate-fade-in: fade-in 0.6s ease-out both;
+
+  @keyframes panel-in {
+    from {
+      clip-path: inset(0 0 100% 0);
+      opacity: 0;
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes moon-rise {
+    from {
+      opacity: 0;
+      transform: translateY(28px) scale(0.5);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes halo {
+    from {
+      box-shadow: 0 0 0 0 rgb(236 217 106 / 0.55);
+    }
+    to {
+      box-shadow: 0 0 0 30px rgb(236 217 106 / 0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
 }
