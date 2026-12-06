@@ -13,7 +13,7 @@ export default function DataDeletionPage() {
         <h2 className="mb-3 text-xl">How to delete your data</h2>
         <ol className="mb-8 list-decimal space-y-2 pl-5">
           <li>
-            Email us at rawaaabbas657@gmail.com from the address you signed up
+            Email us at casalunestore@gmail.com from the address you signed up
             with. Use the subject: Delete my account.
           </li>
           <li>

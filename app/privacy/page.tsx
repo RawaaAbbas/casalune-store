@@ -36,7 +36,7 @@ export default function PrivacyPage() {
         <h2 className="mb-3 text-xl">Deleting your data</h2>
         <p className="mb-8">
           To delete your account and everything linked to it, email us at
-          rawaaabbas657@gmail.com from the address you signed up with. We will
+          casalunestore@gmail.com from the address you signed up with. We will
           delete it within 30 days.
         </p>
 
