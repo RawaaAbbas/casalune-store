@@ -2,9 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import AddToCartButton from "../../components/AddToCartButton";
 import WishlistButton from "../../components/WishlistButton";
-import { products } from "../../data/products";
+import { getProduct, getProducts } from "../../lib/products";
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const products = await getProducts();
   return products.map((p) => ({ id: p.id }));
 }
 
@@ -14,7 +15,7 @@ export default async function ProductPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const product = products.find((p) => p.id === id);
+  const product = await getProduct(id);
 
   if (!product) notFound();
 

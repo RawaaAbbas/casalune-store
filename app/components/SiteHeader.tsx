@@ -1,10 +1,12 @@
 import { getSession } from "../lib/session";
 import { pool } from "../lib/db";
+import { getProducts } from "../lib/products";
 import Header from "./Header";
 import WishlistSync from "./WishlistSync";
 
 export default async function SiteHeader() {
   const session = await getSession();
+  const products = await getProducts();
   let email: string | null = null;
 
   if (session) {
@@ -20,7 +22,7 @@ export default async function SiteHeader() {
 
   return (
     <>
-      <Header userEmail={email} />
+      <Header userEmail={email} products={products} />
       <WishlistSync signedIn={session !== null} />
     </>
   );

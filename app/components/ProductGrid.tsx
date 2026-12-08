@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { products } from "../data/products";
+import { Product } from "../lib/products";
 
 const colClasses: Record<number, string> = {
   3: "md:grid-cols-3",
@@ -11,7 +11,7 @@ const colClasses: Record<number, string> = {
   6: "md:grid-cols-6",
 };
 
-export default function ProductGrid() {
+export default function ProductGrid({ products }: { products: Product[] }) {
   const [cols, setCols] = useState(4);
   const [sort, setSort] = useState("default");
 

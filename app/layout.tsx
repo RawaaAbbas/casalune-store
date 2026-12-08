@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <CartProvider>
           <WishlistProvider>
-            <Suspense fallback={<Header userEmail={null} />}>
+            <Suspense fallback={<Header userEmail={null} products={[]} />}>
               <SiteHeader />
             </Suspense>
             {children}

@@ -2,9 +2,11 @@
 
 import { pool } from "../lib/db";
 import { getSession } from "../lib/session";
-import { products } from "../data/products";
-
-const validIds = new Set(products.map((p) => p.id));
+import { getProducts } from "../lib/products";
+async function getValidIds() {
+  const products = await getProducts();
+  return new Set(products.map((p) => p.id));
+}
 
 export async function syncWishlist(
   localIds: string[],
@@ -12,6 +14,7 @@ export async function syncWishlist(
   const session = await getSession();
   if (!session) return null;
 
+  const validIds = await getValidIds();
   const ids = localIds.filter((id) => validIds.has(id));
 
   try {
@@ -40,6 +43,7 @@ export async function setWishlistItem(
 ): Promise<void> {
   const session = await getSession();
   if (!session) return;
+  const validIds = await getValidIds();
   if (!validIds.has(productId)) return;
 
   try {

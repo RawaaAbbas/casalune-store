@@ -4,7 +4,7 @@ import { useState, useEffect, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useCart } from "./CartProvider";
 import { useWishlist } from "./WishlistProvider";
-import { products } from "../data/products";
+import type { Product } from "../lib/products";
 import MegaMenu from "./MegaMenu";
 import { megaMenus } from "../data/menus";
 import { logout } from "../actions/auth";
@@ -29,7 +29,13 @@ const links = [
 
 const noopSubscribe = () => () => {};
 
-export default function Header({ userEmail }: { userEmail: string | null }) {
+export default function Header({
+  userEmail,
+  products,
+}: {
+  userEmail: string | null;
+  products: Product[];
+}) {
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const { items, removeItem } = useCart();
