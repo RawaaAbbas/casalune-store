@@ -50,3 +50,13 @@ export async function getProduct(id: string): Promise<Product | undefined> {
   );
   return rows[0] ? toProduct(rows[0]) : undefined;
 }
+
+export async function getProductForAdmin(
+  id: string,
+): Promise<Product | undefined> {
+  const { rows } = await pool.query<Row>(
+    "SELECT id, name, price::float8 AS price, color, image FROM products WHERE id = $1",
+    [id],
+  );
+  return rows[0] ? toProduct(rows[0]) : undefined;
+}

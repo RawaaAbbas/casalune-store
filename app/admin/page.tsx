@@ -30,6 +30,12 @@ async function AdminContent() {
             </div>
             <div className="flex items-center gap-6">
               <span>$ {product.price}</span>
+              <a
+                href={`/admin/products/${product.id}`}
+                className="text-neutral-500 underline underline-offset-4 hover:text-black"
+              >
+                Edit
+              </a>
               <DeleteButton id={product.id} name={product.name} />
             </div>
           </li>

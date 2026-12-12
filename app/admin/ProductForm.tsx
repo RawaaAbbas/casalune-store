@@ -1,13 +1,18 @@
 "use client";
 
 import { useActionState } from "react";
-import { createProduct, type ProductFormState } from "../actions/products";
+import {
+  createProduct,
+  updateProduct,
+  type ProductFormState,
+} from "../actions/products";
+import type { Product } from "../lib/products";
 
 const initialState: ProductFormState = {};
 
-export default function ProductForm() {
+export default function ProductForm({ product }: { product?: Product }) {
   const [state, formAction, pending] = useActionState(
-    createProduct,
+    product ? updateProduct : createProduct,
     initialState,
   );
 
@@ -16,7 +21,11 @@ export default function ProductForm() {
       action={formAction}
       className="mt-10 space-y-5 border-t border-black/10 pt-8 text-sm"
     >
-      <h2 className="text-lg font-light">Add a product</h2>
+      <h2 className="text-lg font-light">
+        {product ? "Edit product" : "Add a product"}
+      </h2>
+
+      {product && <input type="hidden" name="id" value={product.id} />}
 
       <label className="block">
         <span className="text-neutral-600">Name</span>
@@ -24,6 +33,7 @@ export default function ProductForm() {
           name="name"
           required
           maxLength={100}
+          defaultValue={product?.name}
           className="mt-1 w-full border-b border-black/30 py-2 outline-none"
         />
       </label>
@@ -36,6 +46,7 @@ export default function ProductForm() {
           required
           min="0"
           step="0.01"
+          defaultValue={product?.price}
           className="mt-1 w-full border-b border-black/30 py-2 outline-none"
         />
       </label>
@@ -45,7 +56,7 @@ export default function ProductForm() {
         <input
           name="color"
           type="color"
-          defaultValue="#e9e4dc"
+          defaultValue={product?.color ?? "#e9e4dc"}
           className="mt-1 block h-10 w-16 cursor-pointer"
         />
       </label>
@@ -61,7 +72,7 @@ export default function ProductForm() {
         disabled={pending}
         className="cursor-pointer border border-black px-6 py-3 transition-colors hover:bg-black hover:text-white disabled:cursor-wait disabled:opacity-50"
       >
-        {pending ? "Saving…" : "Add product"}
+        {pending ? "Saving…" : product ? "Save changes" : "Add product"}
       </button>
     </form>
   );
