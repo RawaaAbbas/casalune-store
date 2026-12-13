@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
 import { pool } from "../lib/db";
 import { requireAdmin } from "../lib/admin";
+import { uploadProductImage } from "../lib/blob"; // NEW
 
 export type ProductFormState = { error?: string };
 
@@ -31,6 +32,12 @@ function slugify(name: string) {
     .replace(/^-+|-+$/g, "");
 }
 
+// NEW: returns the chosen image file, or null if none was picked.
+function readImage(formData: FormData): File | null {
+  const file = formData.get("image");
+  return file instanceof File && file.size > 0 ? file : null;
+}
+
 export async function createProduct(
   _prev: ProductFormState,
   formData: FormData,
@@ -44,9 +51,25 @@ export async function createProduct(
   const id = slugify(name);
   if (!id) return { error: "Use English letters or numbers in the name." };
 
+  // NEW: check for a duplicate BEFORE uploading, so we don't upload for nothing.
+  const existing = await pool.query("SELECT 1 FROM products WHERE id = $1", [
+    id,
+  ]);
+  if (existing.rowCount)
+    return { error: "A product with this name already exists." };
+
+  // NEW: upload the picture (if any) and keep its link.
+  let imageUrl: string | null = null;
+  const file = readImage(formData);
+  if (file) {
+    const uploaded = await uploadProductImage(file, id);
+    if ("error" in uploaded) return uploaded;
+    imageUrl = uploaded.url;
+  }
+
   const { rowCount } = await pool.query(
-    "INSERT INTO products (id, name, price, color) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO NOTHING",
-    [id, name, price, color],
+    "INSERT INTO products (id, name, price, color, image) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING",
+    [id, name, price, color, imageUrl],
   );
   if (rowCount === 0)
     return { error: "A product with this name already exists." };
@@ -79,9 +102,19 @@ export async function updateProduct(
   if ("error" in fields) return fields;
   const { name, price, color } = fields;
 
+  // NEW: upload a new picture only if the admin chose one.
+  let imageUrl: string | null = null;
+  const file = readImage(formData);
+  if (file) {
+    const uploaded = await uploadProductImage(file, slugify(id) || "product");
+    if ("error" in uploaded) return uploaded;
+    imageUrl = uploaded.url;
+  }
+
+  // NEW: COALESCE keeps the old picture when no new one was chosen.
   const { rowCount } = await pool.query(
-    "UPDATE products SET name = $2, price = $3, color = $4 WHERE id = $1",
-    [id, name, price, color],
+    "UPDATE products SET name = $2, price = $3, color = $4, image = COALESCE($5, image) WHERE id = $1",
+    [id, name, price, color, imageUrl],
   );
   if (rowCount === 0) return { error: "This product no longer exists." };
 
