@@ -1,3 +1,4 @@
+import Image from "next/image"; // NEW
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AddToCartButton from "../../components/AddToCartButton";
@@ -23,10 +24,21 @@ export default async function ProductPage({
     <main className="min-h-screen bg-white text-black">
       <div className="grid grid-cols-1 md:grid-cols-2">
         <div>
+          {/* NEW: "relative" + the picture inside the first block */}
           <div
-            className="h-[60vh] md:h-[85vh]"
+            className="relative h-[60vh] md:h-[85vh]"
             style={{ backgroundColor: product.color }}
-          />
+          >
+            {product.image && (
+              <Image
+                src={product.image}
+                alt={product.name}
+                fill
+                sizes="(min-width: 768px) 50vw, 100vw"
+                className="object-cover"
+              />
+            )}
+          </div>
           <div
             className="h-[60vh] opacity-60 md:h-[85vh]"
             style={{ backgroundColor: product.color }}
