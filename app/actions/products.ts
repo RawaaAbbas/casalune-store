@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
 import { pool } from "../lib/db";
 import { requireAdmin } from "../lib/admin";
-import { uploadProductImage } from "../lib/blob"; // NEW
+import { deleteProductImage, uploadProductImage } from "../lib/blob"; // NEW: deleteProductImage
 
 export type ProductFormState = { error?: string };
 
@@ -32,7 +32,7 @@ function slugify(name: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-// NEW: returns the chosen image file, or null if none was picked.
+// Returns the chosen image file, or null if none was picked.
 function readImage(formData: FormData): File | null {
   const file = formData.get("image");
   return file instanceof File && file.size > 0 ? file : null;
@@ -51,14 +51,14 @@ export async function createProduct(
   const id = slugify(name);
   if (!id) return { error: "Use English letters or numbers in the name." };
 
-  // NEW: check for a duplicate BEFORE uploading, so we don't upload for nothing.
+  // Check for a duplicate BEFORE uploading, so we don't upload for nothing.
   const existing = await pool.query("SELECT 1 FROM products WHERE id = $1", [
     id,
   ]);
   if (existing.rowCount)
     return { error: "A product with this name already exists." };
 
-  // NEW: upload the picture (if any) and keep its link.
+  // Upload the picture (if any) and keep its link.
   let imageUrl: string | null = null;
   const file = readImage(formData);
   if (file) {
@@ -71,8 +71,10 @@ export async function createProduct(
     "INSERT INTO products (id, name, price, color, image) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (id) DO NOTHING",
     [id, name, price, color, imageUrl],
   );
-  if (rowCount === 0)
+  if (rowCount === 0) {
+    await deleteProductImage(imageUrl); // NEW: don't leave an unused upload behind
     return { error: "A product with this name already exists." };
+  }
 
   updateTag("products");
   redirect("/admin");
@@ -84,8 +86,17 @@ export async function deleteProduct(formData: FormData) {
   const id = String(formData.get("id") ?? "");
   if (!id) return;
 
+  // NEW: remember the picture so we can remove it from the store afterwards.
+  const { rows } = await pool.query<{ image: string | null }>(
+    "SELECT image FROM products WHERE id = $1",
+    [id],
+  );
+  const oldImage = rows[0]?.image;
+
   await pool.query("DELETE FROM wishlist_items WHERE product_id = $1", [id]);
   await pool.query("DELETE FROM products WHERE id = $1", [id]);
+
+  await deleteProductImage(oldImage); // NEW
 
   updateTag("products");
   redirect("/admin");
@@ -102,21 +113,34 @@ export async function updateProduct(
   if ("error" in fields) return fields;
   const { name, price, color } = fields;
 
-  // NEW: upload a new picture only if the admin chose one.
+  // Upload a new picture only if the admin chose one.
   let imageUrl: string | null = null;
+  let oldImage: string | null = null; // NEW
   const file = readImage(formData);
   if (file) {
     const uploaded = await uploadProductImage(file, slugify(id) || "product");
     if ("error" in uploaded) return uploaded;
     imageUrl = uploaded.url;
+
+    // NEW: remember the picture we are replacing.
+    const { rows } = await pool.query<{ image: string | null }>(
+      "SELECT image FROM products WHERE id = $1",
+      [id],
+    );
+    oldImage = rows[0]?.image ?? null;
   }
 
-  // NEW: COALESCE keeps the old picture when no new one was chosen.
+  // COALESCE keeps the old picture when no new one was chosen.
   const { rowCount } = await pool.query(
     "UPDATE products SET name = $2, price = $3, color = $4, image = COALESCE($5, image) WHERE id = $1",
     [id, name, price, color, imageUrl],
   );
-  if (rowCount === 0) return { error: "This product no longer exists." };
+  if (rowCount === 0) {
+    await deleteProductImage(imageUrl); // NEW: product vanished, drop the new upload
+    return { error: "This product no longer exists." };
+  }
+
+  await deleteProductImage(oldImage); // NEW: remove the replaced picture
 
   updateTag("products");
   revalidatePath("/admin", "layout");

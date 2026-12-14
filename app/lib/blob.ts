@@ -1,5 +1,5 @@
 import "server-only";
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob"; // NEW: del
 
 const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
 
@@ -28,5 +28,25 @@ export async function uploadProductImage(
     return { url: blob.url };
   } catch {
     return { error: "Could not upload the image. Please try again." };
+  }
+}
+
+// NEW: remove a picture from the store when it is no longer used.
+export async function deleteProductImage(url: string | null | undefined) {
+  if (!url) return;
+
+  // Only touch files that live in our own Blob store.
+  let host: string;
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return;
+  }
+  if (!host.endsWith(".public.blob.vercel-storage.com")) return;
+
+  try {
+    await del(url);
+  } catch {
+    // Not critical: the product is already saved, a leftover file is harmless.
   }
 }
