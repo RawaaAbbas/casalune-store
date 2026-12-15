@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { requireAdmin } from "../../lib/admin";
 import { getMenuEntriesForAdmin, type MenuEntry } from "../../lib/menus";
-import { importMenuSection } from "../../actions/menu-import";
 import MenuEntryForm from "./MenuEntryForm";
 import DeleteMenuButton from "./DeleteMenuButton";
 
@@ -43,31 +42,15 @@ async function MenusContent() {
           (e) => e.section === section && e.parentId === null,
         );
 
-        // Not in the database yet: offer to import it from the old files.
-        if (categories.length === 0) {
-          return (
-            <section key={section}>
-              <h2 className="border-b border-black pb-2 text-lg">{section}</h2>
-              <p className="mt-4 text-sm text-neutral-600">
-                This section still comes from the old files. Import it to edit
-                it here.
-              </p>
-              <form action={importMenuSection} className="mt-3">
-                <input type="hidden" name="section" value={section} />
-                <button
-                  type="submit"
-                  className="cursor-pointer border border-black px-5 py-2 text-sm transition-colors hover:bg-black hover:text-white"
-                >
-                  Import {section}
-                </button>
-              </form>
-            </section>
-          );
-        }
-
         return (
           <section key={section}>
             <h2 className="border-b border-black pb-2 text-lg">{section}</h2>
+
+            {categories.length === 0 && (
+              <p className="mt-4 text-sm text-neutral-600">
+                No categories yet. Add the first one below.
+              </p>
+            )}
 
             <div className="divide-y divide-black/10">
               {categories.map((category) => {
