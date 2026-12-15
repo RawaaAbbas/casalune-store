@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { requireAdmin } from "../lib/admin";
 import { getProducts } from "../lib/products";
 import ProductForm from "./ProductForm";
@@ -49,6 +50,15 @@ async function AdminContent() {
 export default function AdminPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-16">
+      <nav className="mb-8 flex gap-6 text-sm">
+        <span className="border-b border-black pb-1">Products</span>
+        <Link
+          href="/admin/menus"
+          className="pb-1 text-neutral-500 hover:text-black"
+        >
+          Menu
+        </Link>
+      </nav>
       <Suspense fallback={<p className="text-sm text-neutral-500">Loading…</p>}>
         <AdminContent />
       </Suspense>

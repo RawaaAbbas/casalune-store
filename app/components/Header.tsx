@@ -6,7 +6,7 @@ import { useCart } from "./CartProvider";
 import { useWishlist } from "./WishlistProvider";
 import type { Product } from "../lib/products";
 import MegaMenu from "./MegaMenu";
-import { megaMenus } from "../data/menus";
+import type { Category } from "../data/menus";
 import { logout } from "../actions/auth";
 
 const icon = {
@@ -32,9 +32,11 @@ const noopSubscribe = () => () => {};
 export default function Header({
   userEmail,
   products,
+  menus,
 }: {
   userEmail: string | null;
   products: Product[];
+  menus: Record<string, Category[]>;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -172,7 +174,7 @@ export default function Header({
       {open && (
         <div
           className={`absolute left-0 right-0 top-full z-40 border-t border-black/10 bg-white px-6 py-8 ${
-            megaMenus[open] ? "" : "min-h-screen"
+            menus[open] ? "" : "min-h-screen"
           }`}
         >
           <div className="flex justify-end">
@@ -185,9 +187,7 @@ export default function Header({
             </button>
           </div>
 
-          {megaMenus[open] && (
-            <MegaMenu key={open} categories={megaMenus[open]} />
-          )}
+          {menus[open] && <MegaMenu key={open} categories={menus[open]} />}
           {open === "menu" && (
             <ul className="space-y-4 text-[15px]">
               {links.map((name) => (

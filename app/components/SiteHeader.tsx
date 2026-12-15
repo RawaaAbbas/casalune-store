@@ -1,12 +1,14 @@
 import { getSession } from "../lib/session";
 import { pool } from "../lib/db";
 import { getProducts } from "../lib/products";
+import { getMegaMenus } from "../lib/menus"; // NEW
 import Header from "./Header";
 import WishlistSync from "./WishlistSync";
 
 export default async function SiteHeader() {
   const session = await getSession();
   const products = await getProducts();
+  const menus = await getMegaMenus(); // NEW
   let email: string | null = null;
 
   if (session) {
@@ -22,7 +24,8 @@ export default async function SiteHeader() {
 
   return (
     <>
-      <Header userEmail={email} products={products} />
+      <Header userEmail={email} products={products} menus={menus} />{" "}
+      {/* NEW: menus */}
       <WishlistSync signedIn={session !== null} />
     </>
   );
