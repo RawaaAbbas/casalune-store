@@ -1,7 +1,9 @@
-import Image from "next/image"; // NEW
+import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import AddToCartButton from "../../components/AddToCartButton";
+import AdminProductActions from "../../components/AdminProductActions";
 import WishlistButton from "../../components/WishlistButton";
 import { getProduct, getProducts } from "../../lib/products";
 
@@ -24,7 +26,6 @@ export default async function ProductPage({
     <main className="min-h-screen bg-white text-black">
       <div className="grid grid-cols-1 md:grid-cols-2">
         <div>
-          {/* NEW: "relative" + the picture inside the first block */}
           <div
             className="relative h-[60vh] md:h-[85vh]"
             style={{ backgroundColor: product.color }}
@@ -53,6 +54,9 @@ export default async function ProductPage({
           <Link href="/" className="underline underline-offset-4">
             Back to New In
           </Link>
+          <Suspense fallback={null}>
+            <AdminProductActions id={product.id} name={product.name} />
+          </Suspense>
         </div>
       </div>
     </main>

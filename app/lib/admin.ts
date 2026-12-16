@@ -16,3 +16,17 @@ export async function requireAdmin() {
 
   return session.userId;
 }
+
+// Same check as requireAdmin, but answers yes or no instead of redirecting.
+// Used to show admin-only buttons on pages that everyone can open.
+export async function isAdmin(): Promise<boolean> {
+  const session = await getSession();
+  if (!session) return false;
+
+  const { rows } = await pool.query<{ role: string }>(
+    "SELECT role FROM users WHERE id = $1",
+    [session.userId],
+  );
+
+  return rows[0]?.role === "admin";
+}
