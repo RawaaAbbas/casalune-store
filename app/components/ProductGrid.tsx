@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Product } from "../lib/products";
@@ -11,7 +11,14 @@ const colClasses: Record<number, string> = {
   6: "md:grid-cols-6",
 };
 
-export default function ProductGrid({ products }: { products: Product[] }) {
+// adminActions: optional buttons for each product (by id), shown under its card.
+export default function ProductGrid({
+  products,
+  adminActions,
+}: {
+  products: Product[];
+  adminActions?: Record<string, ReactNode>;
+}) {
   const [cols, setCols] = useState(4);
   const [sort, setSort] = useState("default");
 
@@ -56,30 +63,29 @@ export default function ProductGrid({ products }: { products: Product[] }) {
 
       <section className={`grid grid-cols-2 ${colClasses[cols]}`}>
         {sorted.map((product) => (
-          <Link
-            key={product.id}
-            href={`/products/${product.id}`}
-            className="block"
-          >
-            <div
-              className="relative aspect-[3/4]"
-              style={{ backgroundColor: product.color }}
-            >
-              {product.image && (
-                <Image
-                  src={product.image}
-                  alt={product.name}
-                  fill
-                  sizes="(min-width: 768px) 33vw, 50vw"
-                  className="object-cover"
-                />
-              )}
-            </div>
-            <div className="px-3 py-3 text-[13px]">
-              <p>{product.name}</p>
-              <p>$ {product.price}</p>
-            </div>
-          </Link>
+          <div key={product.id}>
+            <Link href={`/products/${product.id}`} className="block">
+              <div
+                className="relative aspect-[3/4]"
+                style={{ backgroundColor: product.color }}
+              >
+                {product.image && (
+                  <Image
+                    src={product.image}
+                    alt={product.name}
+                    fill
+                    sizes="(min-width: 768px) 33vw, 50vw"
+                    className="object-cover"
+                  />
+                )}
+              </div>
+              <div className="px-3 py-3 text-[13px]">
+                <p>{product.name}</p>
+                <p>$ {product.price}</p>
+              </div>
+            </Link>
+            {adminActions?.[product.id]}
+          </div>
         ))}
       </section>
     </>

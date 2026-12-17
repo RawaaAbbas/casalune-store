@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { pool } from "./db";
 import { getSession } from "./session";
@@ -19,7 +20,8 @@ export async function requireAdmin() {
 
 // Same check as requireAdmin, but answers yes or no instead of redirecting.
 // Used to show admin-only buttons on pages that everyone can open.
-export async function isAdmin(): Promise<boolean> {
+// "cache" makes it run once per page load, even if many cards ask.
+export const isAdmin = cache(async (): Promise<boolean> => {
   const session = await getSession();
   if (!session) return false;
 
@@ -29,4 +31,4 @@ export async function isAdmin(): Promise<boolean> {
   );
 
   return rows[0]?.role === "admin";
-}
+});
