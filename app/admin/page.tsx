@@ -42,7 +42,9 @@ async function AdminContent() {
           </li>
         ))}
       </ul>
-      <ProductForm />
+      <div id="add-product" className="scroll-mt-24">
+        <ProductForm />
+      </div>
     </>
   );
 }

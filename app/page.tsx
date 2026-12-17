@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import AdminAddProduct from "./components/AdminAddProduct";
 import AdminProductActions from "./components/AdminProductActions";
 import ProductGrid from "./components/ProductGrid";
 import { getProducts } from "./lib/products";
@@ -24,6 +25,9 @@ export default async function Home() {
   return (
     <main className="min-h-screen bg-white text-black">
       <h1 className="px-6 pb-6 pt-10 text-2xl">New In</h1>
+      <Suspense fallback={null}>
+        <AdminAddProduct />
+      </Suspense>
       <ProductGrid products={products} adminActions={adminActions} />
     </main>
   );
