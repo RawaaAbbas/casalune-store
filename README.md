@@ -1,36 +1,72 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Casalune
 
-## Getting Started
+A fictional luxury fashion store built as a portfolio project: a fast, cached storefront plus a full admin experience that lets the owner manage products, pictures and the header menu without touching code.
 
-First, run the development server:
+**Live demo:** https://casalune-store.vercel.app
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+> Casalune is a made-up brand. No real brand names, logos or photos are used. The visual style is inspired by minimalist luxury fashion sites.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## What it does
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Storefront**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Product grid with sorting and a 3 / 4 / 6 column view
+- Product pages, shopping cart and wishlist (the wishlist syncs to your account when you sign in)
+- Header mega menu with seven sections
+- Sign in with Facebook
 
-## Learn More
+**Admin (only for users with the `admin` role)**
 
-To learn more about Next.js, take a look at the following resources:
+- Add, edit and delete products, with picture upload
+- Edit the whole header menu (sections, categories, items and pictures) from `/admin/menus`
+- Edit and Delete buttons under every product, and an Add product link, shown on the storefront to the admin only
+- Pictures are stored in Vercel Blob and removed automatically when a product or menu entry is deleted or its picture is replaced
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How it works
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Next.js 16** (App Router) with **Cache Components**: pages are prerendered, and the admin-only parts stream in afterwards, so visitors always get the fast static version
+- Data is read with `"use cache"` and cache tags. After every admin change the matching tag is refreshed, so edits show up immediately
+- Every admin change is a server action that checks the admin role on the server, so hiding a button is never the only protection
+- Sessions are signed JWT cookies (`jose`), and the role is checked against the database on every admin request
 
-## Deploy on Vercel
+## Tech stack
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Next.js 16, React 19, TypeScript, Tailwind CSS v4, PostgreSQL (Neon), Vercel Blob, Vercel.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Database tables: `users`, `oauth_accounts`, `wishlist_items`, `products`, `menu_entries`.
+
+## Run it locally
+
+Requirements: Node.js 20.9 or newer and a PostgreSQL database (Neon works well).
+
+1. Install the dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Create a `.env.local` file in the project root with:
+   - `DATABASE_URL`: your PostgreSQL connection string
+   - `SESSION_SECRET`: a long random string
+   - `BLOB_READ_WRITE_TOKEN`: from a Vercel Blob store
+   - the Facebook app credentials, if you want to test Facebook sign-in
+
+   Never commit this file.
+
+3. Start the dev server and open http://localhost:3000:
+
+   ```bash
+   npm run dev
+   ```
+
+## Known limitations
+
+- The Facebook app is in development mode, so only accounts added to the app can sign in
+
+## Pictures
+
+All pictures are placeholders: AI-generated or free to use. They are not real product photos.
+
+## Author
+
+Built by [Rawaa Abbas](https://github.com/RawaaAbbas).
