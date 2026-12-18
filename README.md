@@ -13,7 +13,7 @@ A fictional luxury fashion store built as a portfolio project: a fast, cached st
 - Product grid with sorting and a 3 / 4 / 6 column view
 - Product pages, shopping cart and wishlist (the wishlist syncs to your account when you sign in)
 - Header mega menu with seven sections
-- Sign in with Facebook
+- Sign in with email and password, or with Facebook
 
 **Admin (only for users with the `admin` role)**
 
