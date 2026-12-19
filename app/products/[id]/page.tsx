@@ -12,11 +12,19 @@ export async function generateStaticParams() {
   return products.map((p) => ({ id: p.id }));
 }
 
-export default async function ProductPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+type PageProps = { params: Promise<{ id: string }> };
+
+// The page itself does not wait for params. Only ProductDetails does,
+// inside Suspense, so the page shell can be prerendered.
+export default function ProductPage({ params }: PageProps) {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-white" />}>
+      <ProductDetails params={params} />
+    </Suspense>
+  );
+}
+
+async function ProductDetails({ params }: PageProps) {
   const { id } = await params;
   const product = await getProduct(id);
 
@@ -36,6 +44,7 @@ export default async function ProductPage({
                 alt={product.name}
                 fill
                 sizes="(min-width: 768px) 50vw, 100vw"
+                loading="eager"
                 className="object-cover"
               />
             )}

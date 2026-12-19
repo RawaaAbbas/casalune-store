@@ -62,7 +62,7 @@ export default function ProductGrid({
       </div>
 
       <section className={`grid grid-cols-2 ${colClasses[cols]}`}>
-        {sorted.map((product) => (
+        {sorted.map((product, index) => (
           <div key={product.id}>
             <Link href={`/products/${product.id}`} className="block">
               <div
@@ -75,6 +75,7 @@ export default function ProductGrid({
                     alt={product.name}
                     fill
                     sizes="(min-width: 768px) 33vw, 50vw"
+                    loading={index < 4 ? "eager" : "lazy"}
                     className="object-cover"
                   />
                 )}
