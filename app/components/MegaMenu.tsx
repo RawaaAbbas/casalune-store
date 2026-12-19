@@ -1,13 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import type { Category } from "../data/menus";
+import Link from "next/link";
 import Image from "next/image";
+import type { Category } from "../data/menus";
+import { sectionHref } from "../lib/sections";
 
-export default function MegaMenu({ categories }: { categories: Category[] }) {
+// section: the name of the menu section this menu belongs to (for example "Bags").
+// onNavigate: called when a link is clicked, so the header can close the menu.
+export default function MegaMenu({
+  categories,
+  section,
+  onNavigate,
+}: {
+  categories: Category[];
+  section: string;
+  onNavigate: () => void;
+}) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const [hovered, setHovered] = useState<string | null>(null);
+
+  const href = sectionHref(section);
 
   const imageByName: Record<string, string> = {};
   for (const category of categories) {
@@ -42,26 +56,28 @@ export default function MegaMenu({ categories }: { categories: Category[] }) {
                   <ul className="mt-2 space-y-2 pl-4 text-black/60">
                     {category.items.map((item) => (
                       <li key={item}>
-                        <a
-                          href="#"
+                        <Link
+                          href={href}
+                          onClick={onNavigate}
                           onMouseEnter={() => setHovered(item)}
                           onFocus={() => setHovered(item)}
                         >
                           {item}
-                        </a>
+                        </Link>
                       </li>
                     ))}
                   </ul>
                 )}
               </>
             ) : (
-              <a
-                href="#"
+              <Link
+                href={href}
+                onClick={onNavigate}
                 onMouseEnter={() => setHovered(category.name)}
                 onFocus={() => setHovered(category.name)}
               >
                 {category.name}
-              </a>
+              </Link>
             )}
           </li>
         ))}

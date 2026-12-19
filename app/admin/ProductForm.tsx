@@ -1,17 +1,18 @@
 "use client";
 
-import { useActionState, useState } from "react"; // NEW: useState
-import Image from "next/image"; // NEW
+import { useActionState, useState } from "react";
+import Image from "next/image";
 import {
   createProduct,
   updateProduct,
   type ProductFormState,
 } from "../actions/products";
 import type { Product } from "../lib/products";
+import { COLLECTION_SECTIONS } from "../lib/sections";
 
 const initialState: ProductFormState = {};
 
-// NEW: a bit under the 4 MB server limit, to leave room for the other fields.
+// A bit under the 4 MB server limit, to leave room for the other fields.
 const MAX_IMAGE_BYTES = 3.5 * 1024 * 1024;
 
 export default function ProductForm({ product }: { product?: Product }) {
@@ -19,7 +20,7 @@ export default function ProductForm({ product }: { product?: Product }) {
     product ? updateProduct : createProduct,
     initialState,
   );
-  const [imageError, setImageError] = useState<string | null>(null); // NEW
+  const [imageError, setImageError] = useState<string | null>(null);
 
   return (
     <form
@@ -66,7 +67,26 @@ export default function ProductForm({ product }: { product?: Product }) {
         />
       </label>
 
-      {/* NEW: picture */}
+      <label className="block">
+        <span className="text-neutral-600">Section</span>
+        <select
+          name="section"
+          defaultValue={product?.section ?? ""}
+          className="mt-1 w-full cursor-pointer border-b border-black/30 bg-transparent py-2 outline-none"
+        >
+          <option value="">No section</option>
+          {COLLECTION_SECTIONS.map((s) => (
+            <option key={s.slug} value={s.name}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        <span className="mt-1 block text-xs text-neutral-500">
+          Every product shows in New In. The section adds it to that menu page
+          too.
+        </span>
+      </label>
+
       <div>
         {product?.image && (
           <Image

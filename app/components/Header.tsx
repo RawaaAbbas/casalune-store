@@ -187,7 +187,14 @@ export default function Header({
             </button>
           </div>
 
-          {menus[open] && <MegaMenu key={open} categories={menus[open]} />}
+          {menus[open] && (
+            <MegaMenu
+              key={open}
+              categories={menus[open]}
+              section={open}
+              onNavigate={() => setOpen(null)}
+            />
+          )}
           {open === "menu" && (
             <ul className="space-y-4 text-[15px]">
               {links.map((name) => (
