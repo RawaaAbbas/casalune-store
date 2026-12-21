@@ -5,25 +5,21 @@ import { updateTag } from "next/cache";
 import { pool } from "../lib/db";
 import { requireAdmin } from "../lib/admin";
 import { deleteProductImage, uploadProductImage } from "../lib/blob";
+import { SECTIONS } from "../lib/sections";
 
 export type MenuFormState = { error?: string };
-
-// The sections that exist in the header menu.
-const SECTIONS = [
-  "The Luna Bag",
-  "New In",
-  "Bags",
-  "Women",
-  "Men",
-  "Gifts",
-  "Explore",
-];
 
 function slugify(text: string) {
   return text
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+// The admin page address for one section's tab, so we come back to the same tab after saving.
+function menuPage(sectionName: string | null | undefined) {
+  const section = SECTIONS.find((s) => s.name === sectionName);
+  return section ? `/admin/menus?section=${section.slug}` : "/admin/menus";
 }
 
 // Returns the chosen image file, or null if none was picked.
@@ -44,7 +40,9 @@ export async function createMenuEntry(
   await requireAdmin();
 
   const section = String(formData.get("section") ?? "");
-  if (!SECTIONS.includes(section)) return { error: "Unknown section." };
+  if (!SECTIONS.some((s) => s.name === section)) {
+    return { error: "Unknown section." };
+  }
 
   const name = readName(formData);
   if (!name) return { error: "Enter a name (max 60 characters)." };
@@ -82,7 +80,7 @@ export async function createMenuEntry(
   );
 
   updateTag("menus");
-  redirect("/admin/menus");
+  redirect(menuPage(section));
 }
 
 export async function updateMenuEntry(
@@ -97,12 +95,13 @@ export async function updateMenuEntry(
   const name = readName(formData);
   if (!name) return { error: "Enter a name (max 60 characters)." };
 
-  const current = await pool.query<{ image: string | null }>(
-    "SELECT image FROM menu_entries WHERE id = $1",
+  const current = await pool.query<{ image: string | null; section: string }>(
+    "SELECT image, section FROM menu_entries WHERE id = $1",
     [id],
   );
   if (!current.rowCount) return { error: "This entry no longer exists." };
   const oldImage = current.rows[0].image;
+  const section = current.rows[0].section;
 
   // Keep the old picture, unless a new one was chosen or "remove" was ticked.
   let nextImage = oldImage;
@@ -127,7 +126,7 @@ export async function updateMenuEntry(
   if (nextImage !== oldImage) await deleteProductImage(oldImage);
 
   updateTag("menus");
-  redirect("/admin/menus");
+  redirect(menuPage(section));
 }
 
 export async function deleteMenuEntry(formData: FormData) {
@@ -137,10 +136,13 @@ export async function deleteMenuEntry(formData: FormData) {
   if (!Number.isInteger(id)) return;
 
   // The entry and, if it is a category, the items inside it.
-  const { rows } = await pool.query<{ image: string | null }>(
-    "SELECT image FROM menu_entries WHERE id = $1 OR parent_id = $1",
+  const { rows } = await pool.query<{ image: string | null; section: string }>(
+    "SELECT image, section FROM menu_entries WHERE id = $1 OR parent_id = $1",
     [id],
   );
+
+  // The entry and its items share one section: remember it before deleting.
+  const section = rows[0]?.section;
 
   // Items inside a category are deleted automatically with it.
   await pool.query("DELETE FROM menu_entries WHERE id = $1", [id]);
@@ -148,5 +150,5 @@ export async function deleteMenuEntry(formData: FormData) {
   for (const row of rows) await deleteProductImage(row.image);
 
   updateTag("menus");
-  redirect("/admin/menus");
+  redirect(menuPage(section));
 }

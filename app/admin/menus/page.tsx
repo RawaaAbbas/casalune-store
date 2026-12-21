@@ -1,127 +1,67 @@
 import { Suspense } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { requireAdmin } from "../../lib/admin";
-import { getMenuEntriesForAdmin, type MenuEntry } from "../../lib/menus";
-import MenuEntryForm from "./MenuEntryForm";
-import DeleteMenuButton from "./DeleteMenuButton";
+import { getMenuEntriesForAdmin } from "../../lib/menus";
+import { SECTIONS } from "../../lib/sections";
+import MenuEditor from "./MenuEditor";
 
-// The sections of the header menu, in the same order as the header.
-const SECTIONS = [
-  "The Luna Bag",
-  "New In",
-  "Bags",
-  "Women",
-  "Men",
-  "Gifts",
-  "Explore",
-];
+type PageProps = { searchParams: Promise<{ section?: string | string[] }> };
 
-export default function AdminMenusPage() {
+export default function AdminMenusPage({ searchParams }: PageProps) {
   return (
-    <div className="mx-auto max-w-3xl px-6 py-16">
+    <div className="mx-auto w-full max-w-7xl px-6 pb-16 pt-6">
       <Link href="/admin" className="text-sm underline underline-offset-4">
         Back to admin
       </Link>
-      <h1 className="mt-6 text-2xl">Menu</h1>
-      <Suspense fallback={<p className="mt-6">Loading…</p>}>
-        <MenusContent />
+      <h1 className="mt-4 text-2xl">Menu</h1>
+      <Suspense fallback={<p className="mt-4">Loading…</p>}>
+        <MenusContent searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function MenusContent() {
+async function MenusContent({ searchParams }: PageProps) {
   await requireAdmin();
+
+  // Which section to show comes from the address: /admin/menus?section=men
+  const { section: sectionParam } = await searchParams;
+  const slug = Array.isArray(sectionParam) ? sectionParam[0] : sectionParam;
+  const current = SECTIONS.find((s) => s.slug === slug) ?? SECTIONS[0];
+
   const entries = await getMenuEntriesForAdmin();
+  const groups = entries
+    .filter((e) => e.section === current.name && e.parentId === null)
+    .map((category) => ({
+      category,
+      items: entries.filter((e) => e.parentId === category.id),
+    }));
 
   return (
-    <div className="mt-8 space-y-14">
-      {SECTIONS.map((section) => {
-        const categories = entries.filter(
-          (e) => e.section === section && e.parentId === null,
-        );
+    <div className="mt-5">
+      <nav
+        aria-label="Menu sections"
+        className="flex flex-wrap gap-x-6 gap-y-2 border-b border-black pb-3 text-sm"
+      >
+        {SECTIONS.map((s) => (
+          <Link
+            key={s.slug}
+            href={`/admin/menus?section=${s.slug}`}
+            aria-current={s.slug === current.slug ? "page" : undefined}
+            className={
+              s.slug === current.slug
+                ? "underline underline-offset-4"
+                : "text-black/50 hover:text-black"
+            }
+          >
+            {s.name}
+          </Link>
+        ))}
+      </nav>
 
-        return (
-          <section key={section}>
-            <h2 className="border-b border-black pb-2 text-lg">{section}</h2>
-
-            {categories.length === 0 && (
-              <p className="mt-4 text-sm text-neutral-600">
-                No categories yet. Add the first one below.
-              </p>
-            )}
-
-            <div className="divide-y divide-black/10">
-              {categories.map((category) => {
-                const items = entries.filter((e) => e.parentId === category.id);
-
-                return (
-                  <div key={category.id}>
-                    <EntryRow entry={category} hasItems={items.length > 0} />
-
-                    {items.length > 0 && (
-                      <div className="mb-2 ml-8 border-l border-black/10 pl-4">
-                        {items.map((item) => (
-                          <EntryRow key={item.id} entry={item} />
-                        ))}
-                      </div>
-                    )}
-
-                    <details className="mb-4 ml-8">
-                      <summary className="cursor-pointer text-sm underline underline-offset-4">
-                        Add item to {category.name}
-                      </summary>
-                      <MenuEntryForm section={section} parentId={category.id} />
-                    </details>
-                  </div>
-                );
-              })}
-            </div>
-
-            <details className="mt-6">
-              <summary className="cursor-pointer text-sm underline underline-offset-4">
-                Add category
-              </summary>
-              <MenuEntryForm section={section} />
-            </details>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function EntryRow({
-  entry,
-  hasItems,
-}: {
-  entry: MenuEntry;
-  hasItems?: boolean;
-}) {
-  return (
-    <div className="py-3">
-      <div className="flex items-center gap-4">
-        {entry.image ? (
-          <Image
-            src={entry.image}
-            alt={entry.name}
-            width={48}
-            height={60}
-            className="h-[60px] w-12 object-cover"
-          />
-        ) : (
-          <div className="h-[60px] w-12 bg-neutral-200" />
-        )}
-        <span className="flex-1">{entry.name}</span>
-        <DeleteMenuButton id={entry.id} name={entry.name} hasItems={hasItems} />
+      <div className="mt-6">
+        <MenuEditor key={current.slug} section={current.name} groups={groups} />
       </div>
-      <details className="mt-2">
-        <summary className="cursor-pointer text-sm underline underline-offset-4">
-          Edit
-        </summary>
-        <MenuEntryForm entry={entry} />
-      </details>
     </div>
   );
 }
