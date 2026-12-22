@@ -83,7 +83,7 @@ export default function Header({
 
   return (
     <header className="relative bg-white">
-      <div className="flex items-center justify-between px-6 py-5">
+      <div className="relative z-40 flex items-center justify-between bg-white px-6 py-5">
         <div className="flex items-center gap-10">
           <Link
             href="/"
@@ -394,6 +394,14 @@ export default function Header({
             </div>
           )}
         </div>
+      )}
+
+      {open && (
+        <div
+          onClick={() => setOpen(null)}
+          aria-hidden="true"
+          className="fixed inset-0 z-30 bg-white"
+        />
       )}
     </header>
   );

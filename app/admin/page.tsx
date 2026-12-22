@@ -51,8 +51,8 @@ async function AdminContent() {
 
 export default function AdminPage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
-      <nav className="mb-8 flex gap-6 text-sm">
+    <main className="mx-auto w-full max-w-7xl px-6 pb-16 pt-6">
+      <nav className="mb-6 flex gap-6 text-sm">
         <span className="border-b border-black pb-1">Products</span>
         <Link
           href="/admin/menus"
@@ -61,9 +61,13 @@ export default function AdminPage() {
           Menu
         </Link>
       </nav>
-      <Suspense fallback={<p className="text-sm text-neutral-500">Loading…</p>}>
-        <AdminContent />
-      </Suspense>
+      <div className="max-w-3xl">
+        <Suspense
+          fallback={<p className="text-sm text-neutral-500">Loading…</p>}
+        >
+          <AdminContent />
+        </Suspense>
+      </div>
     </main>
   );
 }
