@@ -1,14 +1,15 @@
 import { getSession } from "../lib/session";
 import { pool } from "../lib/db";
 import { getProducts } from "../lib/products";
-import { getMegaMenus } from "../lib/menus"; // NEW
+import { getMegaMenus } from "../lib/menus";
+import { isAdmin } from "../lib/admin";
 import Header from "./Header";
 import WishlistSync from "./WishlistSync";
 
 export default async function SiteHeader() {
   const session = await getSession();
   const products = await getProducts();
-  const menus = await getMegaMenus(); // NEW
+  const menus = await getMegaMenus();
   let email: string | null = null;
 
   if (session) {
@@ -22,10 +23,17 @@ export default async function SiteHeader() {
     }
   }
 
+  // Only the admin sees the Admin link in the account menu.
+  const admin = session ? await isAdmin() : false;
+
   return (
     <>
-      <Header userEmail={email} products={products} menus={menus} />{" "}
-      {/* NEW: menus */}
+      <Header
+        userEmail={email}
+        products={products}
+        menus={menus}
+        isAdmin={admin}
+      />
       <WishlistSync signedIn={session !== null} />
     </>
   );

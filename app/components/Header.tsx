@@ -33,10 +33,12 @@ export default function Header({
   userEmail,
   products,
   menus,
+  isAdmin = false,
 }: {
   userEmail: string | null;
   products: Product[];
   menus: Record<string, Category[]>;
+  isAdmin?: boolean;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -293,6 +295,15 @@ export default function Header({
                     >
                       My account
                     </Link>
+                    {isAdmin && (
+                      <Link
+                        href="/admin"
+                        onClick={() => setOpen(null)}
+                        className="relative text-[15px] after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-moon after:transition-all after:duration-300 hover:after:w-full"
+                      >
+                        Admin
+                      </Link>
+                    )}
                     <form action={logout} className="w-full">
                       <button
                         type="submit"
