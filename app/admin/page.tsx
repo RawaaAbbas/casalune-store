@@ -1,13 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { requireAdmin } from "../lib/admin";
+import { getMenuEntriesForAdmin } from "../lib/menus";
 import { getProducts } from "../lib/products";
 import ProductForm from "./ProductForm";
 import DeleteButton from "./DeleteButton";
 
 async function AdminContent() {
   await requireAdmin();
-  const products = await getProducts();
+  const [products, entries] = await Promise.all([
+    getProducts(),
+    getMenuEntriesForAdmin(),
+  ]);
 
   return (
     <>
@@ -43,7 +47,7 @@ async function AdminContent() {
         ))}
       </ul>
       <div id="add-product" className="scroll-mt-24">
-        <ProductForm />
+        <ProductForm entries={entries} />
       </div>
     </>
   );
