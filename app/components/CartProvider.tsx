@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { addCartItem, removeCartItem } from "../actions/cart";
+
 const KEY = "casalune-cart";
 
 type CartContextType = {
@@ -48,18 +50,30 @@ function save(items: string[]) {
   window.dispatchEvent(new Event("cart-change"));
 }
 
+// Used by CartSync to read and replace the cart kept in this browser.
+export function readLocalCart(): string[] {
+  return parse(localStorage.getItem(KEY) ?? "[]");
+}
+
+export function writeLocalCart(items: string[]) {
+  save(items);
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const items = parse(raw);
 
   function addItem(id: string) {
     save([...items, id]);
+    // Saved in the account too. The server ignores visitors who are not signed in.
+    addCartItem(id).catch(() => {});
   }
 
   function removeItem(id: string) {
     const index = items.indexOf(id);
     if (index === -1) return;
     save(items.filter((_, i) => i !== index));
+    removeCartItem(id).catch(() => {});
   }
 
   return (

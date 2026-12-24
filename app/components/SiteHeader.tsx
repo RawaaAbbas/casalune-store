@@ -5,6 +5,7 @@ import { getMegaMenus } from "../lib/menus";
 import { isAdmin } from "../lib/admin";
 import Header from "./Header";
 import WishlistSync from "./WishlistSync";
+import CartSync from "./CartSync";
 
 export default async function SiteHeader() {
   const session = await getSession();
@@ -35,6 +36,7 @@ export default async function SiteHeader() {
         isAdmin={admin}
       />
       <WishlistSync signedIn={session !== null} />
+      <CartSync signedIn={session !== null} />
     </>
   );
 }
