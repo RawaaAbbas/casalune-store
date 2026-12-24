@@ -6,6 +6,15 @@ import Image from "next/image";
 import type { Category } from "../data/menus";
 import { sectionHref } from "../lib/sections";
 
+// The page a menu link opens: the section page, narrowed to a category or an item.
+// New In has no section page (it is the home page), so it stays as it is.
+function linkTo(base: string, category?: string, item?: string) {
+  if (base === "/" || !category) return base;
+  const params = new URLSearchParams({ category });
+  if (item) params.set("item", item);
+  return `${base}?${params.toString()}`;
+}
+
 // section: the name of the menu section this menu belongs to (for example "Bags").
 // onNavigate: called when a link is clicked, so the header can close the menu.
 export default function MegaMenu({
@@ -54,10 +63,22 @@ export default function MegaMenu({
 
                 {expanded === category.name && (
                   <ul className="mt-2 space-y-2 pl-4 text-black/60">
+                    {href !== "/" && (
+                      <li>
+                        <Link
+                          href={linkTo(href, category.name)}
+                          onClick={onNavigate}
+                          onMouseEnter={() => setHovered(category.name)}
+                          onFocus={() => setHovered(category.name)}
+                        >
+                          View all
+                        </Link>
+                      </li>
+                    )}
                     {category.items.map((item) => (
                       <li key={item}>
                         <Link
-                          href={href}
+                          href={linkTo(href, category.name, item)}
                           onClick={onNavigate}
                           onMouseEnter={() => setHovered(item)}
                           onFocus={() => setHovered(item)}
@@ -71,7 +92,7 @@ export default function MegaMenu({
               </>
             ) : (
               <Link
-                href={href}
+                href={linkTo(href, category.name)}
                 onClick={onNavigate}
                 onMouseEnter={() => setHovered(category.name)}
                 onFocus={() => setHovered(category.name)}

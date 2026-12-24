@@ -8,6 +8,7 @@ import {
   type ProductFormState,
 } from "../actions/products";
 import type { Product } from "../lib/products";
+import type { MenuEntry } from "../lib/menus";
 import { COLLECTION_SECTIONS } from "../lib/sections";
 
 const initialState: ProductFormState = {};
@@ -15,12 +16,56 @@ const initialState: ProductFormState = {};
 // A bit under the 4 MB server limit, to leave room for the other fields.
 const MAX_IMAGE_BYTES = 3.5 * 1024 * 1024;
 
-export default function ProductForm({ product }: { product?: Product }) {
+type Choice = { value: string; label: string };
+type Group = { section: string; choices: Choice[] };
+
+// One group per menu section: the whole section, then each category and each
+// item inside it, exactly as they are in the menu.
+function buildGroups(entries: MenuEntry[]): Group[] {
+  return COLLECTION_SECTIONS.map((s) => {
+    const choices: Choice[] = [
+      { value: `section:${s.name}`, label: "Whole section" },
+    ];
+    const categories = entries.filter(
+      (e) => e.section === s.name && e.parentId === null,
+    );
+    for (const category of categories) {
+      choices.push({ value: `entry:${category.id}`, label: category.name });
+      for (const item of entries.filter((e) => e.parentId === category.id)) {
+        choices.push({
+          value: `entry:${item.id}`,
+          label: `${category.name} › ${item.name}`,
+        });
+      }
+    }
+    return { section: s.name, choices };
+  });
+}
+
+export default function ProductForm({
+  product,
+  entries = [],
+}: {
+  product?: Product;
+  entries?: MenuEntry[];
+}) {
   const [state, formAction, pending] = useActionState(
     product ? updateProduct : createProduct,
     initialState,
   );
   const [imageError, setImageError] = useState<string | null>(null);
+
+  const groups = buildGroups(entries);
+  const allValues = groups.flatMap((g) => g.choices.map((c) => c.value));
+
+  // Select the product's current place, if it is still in the list.
+  const sectionValue = product?.section ? `section:${product.section}` : "";
+  const entryValue = product?.menuEntryId ? `entry:${product.menuEntryId}` : "";
+  const defaultPlacement = allValues.includes(entryValue)
+    ? entryValue
+    : allValues.includes(sectionValue)
+      ? sectionValue
+      : "";
 
   return (
     <form
@@ -68,22 +113,26 @@ export default function ProductForm({ product }: { product?: Product }) {
       </label>
 
       <label className="block">
-        <span className="text-neutral-600">Section</span>
+        <span className="text-neutral-600">Where it belongs</span>
         <select
-          name="section"
-          defaultValue={product?.section ?? ""}
+          name="placement"
+          defaultValue={defaultPlacement}
           className="mt-1 w-full cursor-pointer border-b border-black/30 bg-transparent py-2 outline-none"
         >
-          <option value="">No section</option>
-          {COLLECTION_SECTIONS.map((s) => (
-            <option key={s.slug} value={s.name}>
-              {s.name}
-            </option>
+          <option value="">Nowhere</option>
+          {groups.map((group) => (
+            <optgroup key={group.section} label={group.section}>
+              {group.choices.map((choice) => (
+                <option key={choice.value} value={choice.value}>
+                  {choice.label}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
         <span className="mt-1 block text-xs text-neutral-500">
-          Every product shows in New In. The section adds it to that menu page
-          too.
+          Every product shows in New In. Pick a section, or a category or item
+          inside it, to show the product on that menu page too.
         </span>
       </label>
 

@@ -9,19 +9,62 @@ import { COLLECTION_SECTIONS } from "../lib/sections";
 
 export type ProductFormState = { error?: string };
 
+type Placement = { section: string | null; menuEntryId: number | null };
+
 type Fields = {
   name: string;
   price: number;
   color: string;
-  section: string | null;
-};
+} & Placement;
 
-function readFields(formData: FormData): Fields | { error: string } {
+// Where the product belongs in the menu: a whole section ("section:Men"),
+// or one category or item inside a section ("entry:12"), or nowhere (empty).
+async function readPlacement(
+  formData: FormData,
+): Promise<Placement | { error: string }> {
+  // The new form sends "placement"; the old one sent "section".
+  // The old name is still understood, so a page opened before an update keeps working.
+  const raw = formData.has("placement")
+    ? String(formData.get("placement") ?? "")
+    : `section:${String(formData.get("section") ?? "")}`;
+
+  if (raw === "" || raw === "section:") {
+    return { section: null, menuEntryId: null };
+  }
+
+  if (raw.startsWith("section:")) {
+    const sectionName = raw.slice("section:".length);
+    if (!COLLECTION_SECTIONS.some((s) => s.name === sectionName))
+      return { error: "Pick a valid place." };
+    return { section: sectionName, menuEntryId: null };
+  }
+
+  if (raw.startsWith("entry:")) {
+    const entryId = Number(raw.slice("entry:".length));
+    if (!Number.isInteger(entryId)) return { error: "Pick a valid place." };
+
+    // The entry must exist, and its section must be one that has a section page.
+    const { rows } = await pool.query<{ section: string }>(
+      "SELECT section FROM menu_entries WHERE id = $1",
+      [entryId],
+    );
+    const entry = rows[0];
+    if (!entry || !COLLECTION_SECTIONS.some((s) => s.name === entry.section))
+      return { error: "That menu entry no longer exists." };
+
+    return { section: entry.section, menuEntryId: entryId };
+  }
+
+  return { error: "Pick a valid place." };
+}
+
+async function readFields(
+  formData: FormData,
+): Promise<Fields | { error: string }> {
   const name = String(formData.get("name") ?? "").trim();
   const priceText = String(formData.get("price") ?? "").trim();
   const price = priceText === "" ? NaN : Number(priceText);
   const color = String(formData.get("color") ?? "");
-  const sectionText = String(formData.get("section") ?? "");
 
   if (!name || name.length > 100)
     return { error: "Enter a name (max 100 characters)." };
@@ -29,14 +72,10 @@ function readFields(formData: FormData): Fields | { error: string } {
     return { error: "Enter a valid price." };
   if (!/^#[0-9a-fA-F]{6}$/.test(color)) return { error: "Pick a valid color." };
 
-  // The section must be one of the known menu sections, or empty for none.
-  if (
-    sectionText !== "" &&
-    !COLLECTION_SECTIONS.some((s) => s.name === sectionText)
-  )
-    return { error: "Pick a valid section." };
+  const placement = await readPlacement(formData);
+  if ("error" in placement) return placement;
 
-  return { name, price, color, section: sectionText || null };
+  return { name, price, color, ...placement };
 }
 
 function slugify(name: string) {
@@ -58,9 +97,9 @@ export async function createProduct(
 ): Promise<ProductFormState> {
   await requireAdmin();
 
-  const fields = readFields(formData);
+  const fields = await readFields(formData);
   if ("error" in fields) return fields;
-  const { name, price, color, section } = fields;
+  const { name, price, color, section, menuEntryId } = fields;
 
   const id = slugify(name);
   if (!id) return { error: "Use English letters or numbers in the name." };
@@ -82,8 +121,8 @@ export async function createProduct(
   }
 
   const { rowCount } = await pool.query(
-    "INSERT INTO products (id, name, price, color, image, section) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO NOTHING",
-    [id, name, price, color, imageUrl, section],
+    "INSERT INTO products (id, name, price, color, image, section, menu_entry_id) VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO NOTHING",
+    [id, name, price, color, imageUrl, section, menuEntryId],
   );
   if (rowCount === 0) {
     await deleteProductImage(imageUrl); // don't leave an unused upload behind
@@ -123,9 +162,9 @@ export async function updateProduct(
   await requireAdmin();
 
   const id = String(formData.get("id") ?? "");
-  const fields = readFields(formData);
+  const fields = await readFields(formData);
   if ("error" in fields) return fields;
-  const { name, price, color, section } = fields;
+  const { name, price, color, section, menuEntryId } = fields;
 
   // Upload a new picture only if the admin chose one.
   let imageUrl: string | null = null;
@@ -146,8 +185,8 @@ export async function updateProduct(
 
   // COALESCE keeps the old picture when no new one was chosen.
   const { rowCount } = await pool.query(
-    "UPDATE products SET name = $2, price = $3, color = $4, image = COALESCE($5, image), section = $6 WHERE id = $1",
-    [id, name, price, color, imageUrl, section],
+    "UPDATE products SET name = $2, price = $3, color = $4, image = COALESCE($5, image), section = $6, menu_entry_id = $7 WHERE id = $1",
+    [id, name, price, color, imageUrl, section, menuEntryId],
   );
   if (rowCount === 0) {
     await deleteProductImage(imageUrl); // product vanished, drop the new upload

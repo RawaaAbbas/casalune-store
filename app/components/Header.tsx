@@ -29,6 +29,21 @@ const links = [
 
 const noopSubscribe = () => () => {};
 
+// The browser's back arrow should bring back the menu that was open when the
+// visitor left the page. We remember it just before a menu link is followed.
+const MENU_KEY = "casalune-last-menu";
+
+function rememberMenu(menu: string) {
+  try {
+    sessionStorage.setItem(
+      MENU_KEY,
+      JSON.stringify({ url: location.pathname + location.search, menu }),
+    );
+  } catch {
+    // Storage can be blocked. The menu then simply stays closed after going back.
+  }
+}
+
 export default function Header({
   userEmail,
   products,
@@ -78,6 +93,29 @@ export default function Header({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
+
+  // Back or forward: if we return to the page we left from a menu, reopen it.
+  useEffect(() => {
+    function onPopState() {
+      try {
+        const saved: { url: string; menu: string } | null = JSON.parse(
+          sessionStorage.getItem(MENU_KEY) ?? "null",
+        );
+        if (
+          saved &&
+          saved.url === location.pathname + location.search &&
+          menus[saved.menu]
+        ) {
+          sessionStorage.removeItem(MENU_KEY);
+          setOpen(saved.menu);
+        }
+      } catch {
+        // Ignore unreadable storage.
+      }
+    }
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [menus]);
 
   function toggle(name: string) {
     setOpen(open === name ? null : name);
@@ -194,7 +232,10 @@ export default function Header({
               key={open}
               categories={menus[open]}
               section={open}
-              onNavigate={() => setOpen(null)}
+              onNavigate={() => {
+                rememberMenu(open);
+                setOpen(null);
+              }}
             />
           )}
           {open === "menu" && (
