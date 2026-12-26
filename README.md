@@ -11,14 +11,15 @@ A fictional luxury fashion store built as a portfolio project: a fast, cached st
 **Storefront**
 
 - Product grid with sorting and a 3 / 4 / 6 column view
-- Product pages, shopping cart and wishlist (the wishlist syncs to your account when you sign in)
-- Header mega menu with seven sections
-- Section pages: every menu link opens its section (for example `/collections/bags`) with the products placed there
+- Product pages with breadcrumbs, a shopping cart and a wishlist
+- The cart and the wishlist are saved to your account when you sign in, so they follow you from one device to another. A cart built as a guest is merged into your account the first time you sign in
+- Header mega menu with seven sections. After you open a page from the menu, the browser's back button brings the menu back open
+- Collection pages: every menu link (a section, a category or an item, for example `/collections/bags`) opens a page with the products placed there
 - Sign in with email and password, or with Facebook
 
 **Admin (only for users with the `admin` role)**
 
-- Add, edit and delete products, with picture upload and a section for each product
+- Add, edit and delete products, with picture upload. Each product gets a section and can also be placed on a specific menu entry with the "Where it belongs" choice
 - Edit the whole header menu (sections, categories, items and pictures) from `/admin/menus`
 - Edit and Delete buttons under every product, and an Add product link, shown on the storefront to the admin only
 - Pictures are stored in Vercel Blob and removed automatically when a product or menu entry is deleted or its picture is replaced
@@ -30,12 +31,13 @@ A fictional luxury fashion store built as a portfolio project: a fast, cached st
 - Every admin change is a server action that checks the admin role on the server, so hiding a button is never the only protection
 - The server also checks that a product's section is one of the known menu sections before saving it
 - Sessions are signed JWT cookies (`jose`), and the role is checked against the database on every admin request
+- Cart and wishlist sync: guests keep their items in the browser. On the first sign-in on a device they are merged into the account (the larger quantity per product wins). After that the account is the source of truth, and each change is saved through a server action that ignores guests
 
 ## Tech stack
 
 Next.js 16, React 19, TypeScript, Tailwind CSS v4, PostgreSQL (Neon), Vercel Blob, Vercel.
 
-Database tables: `users`, `oauth_accounts`, `wishlist_items`, `products`, `menu_entries`.
+Database tables: `users`, `oauth_accounts`, `wishlist_items`, `cart_items`, `products`, `menu_entries`.
 
 ## Run it locally
 
@@ -64,7 +66,6 @@ Requirements: Node.js 20.9 or newer and a PostgreSQL database (Neon works well).
 ## Known limitations
 
 - The Facebook app is in development mode, so only accounts added to the app can sign in
-- Inside a section, menu categories and items all open the same section page. Filtering by category is not built yet
 
 ## Pictures
 
