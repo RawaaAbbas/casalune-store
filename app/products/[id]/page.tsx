@@ -1,12 +1,10 @@
 import { Suspense } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import AddToCartButton from "../../components/AddToCartButton";
 import AdminProductActions from "../../components/AdminProductActions";
 import WishlistButton from "../../components/WishlistButton";
-import { getProduct, getProductPlace, getProducts } from "../../lib/products";
-import { COLLECTION_SECTIONS } from "../../lib/sections";
+import { getProduct, getProducts } from "../../lib/products";
 
 export async function generateStaticParams() {
   const products = await getProducts();
@@ -14,8 +12,6 @@ export async function generateStaticParams() {
 }
 
 type PageProps = { params: Promise<{ id: string }> };
-
-type Crumb = { label: string; href?: string };
 
 // The page itself does not wait for params. Only ProductDetails does,
 // inside Suspense, so the page shell can be prerendered.
@@ -29,65 +25,12 @@ export default function ProductPage({ params }: PageProps) {
 
 async function ProductDetails({ params }: PageProps) {
   const { id } = await params;
-  const [product, place] = await Promise.all([
-    getProduct(id),
-    getProductPlace(id),
-  ]);
+  const product = await getProduct(id);
 
   if (!product) notFound();
 
-  // The path above the product: Home > section > category > item > product.
-  // Each step is a link, so the visitor can go back one level at a time.
-  const crumbs: Crumb[] = [{ label: "Home", href: "/" }];
-  const section = COLLECTION_SECTIONS.find((s) => s.name === place?.section);
-  if (place && section) {
-    const base = `/collections/${section.slug}`;
-    crumbs.push({ label: section.name, href: base });
-    if (place.category) {
-      const params = new URLSearchParams({ category: place.category });
-      crumbs.push({
-        label: place.category,
-        href: `${base}?${params.toString()}`,
-      });
-      if (place.item) {
-        const itemParams = new URLSearchParams({
-          category: place.category,
-          item: place.item,
-        });
-        crumbs.push({
-          label: place.item,
-          href: `${base}?${itemParams.toString()}`,
-        });
-      }
-    }
-  }
-  crumbs.push({ label: product.name });
-
   return (
     <main className="min-h-screen bg-white text-black">
-      <nav
-        aria-label="Breadcrumb"
-        className="flex flex-wrap gap-x-2 px-6 py-4 text-[13px] text-black/60"
-      >
-        {crumbs.map((crumb, index) => (
-          <span key={index} className="flex gap-x-2">
-            {index > 0 && <span aria-hidden="true">›</span>}
-            {crumb.href ? (
-              <Link
-                href={crumb.href}
-                className="underline underline-offset-4 hover:text-black"
-              >
-                {crumb.label}
-              </Link>
-            ) : (
-              <span aria-current="page" className="text-black">
-                {crumb.label}
-              </span>
-            )}
-          </span>
-        ))}
-      </nav>
-
       <div className="grid grid-cols-1 md:grid-cols-2">
         <div>
           <div

@@ -127,6 +127,7 @@ export default function Header({
         <div className="flex items-center gap-10">
           <Link
             href="/"
+            onClick={() => setOpen(null)}
             className="text-2xl font-bold uppercase tracking-tight"
           >
             Casalune
